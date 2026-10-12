@@ -3,6 +3,7 @@ package com.example.phoeurnsolytaexpenses
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +65,7 @@ fun ExpenseDashboard() {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             MonthlyTotalCard(total = monthlyTotal)
+            CategorySpending(expenses = sampleExpenses)
         }
     }
 }
@@ -90,3 +92,69 @@ fun MonthlyTotalCard(total: Double) {
         }
     }
 }
+
+
+@Composable
+fun CategorySpending(expenses: List<Expense>) {
+    val categoryTotals = expenses
+        .groupBy { it.category }
+        .mapValues { entry ->
+            entry.value.sumOf { it.amount }
+        }
+
+    val maxAmount = categoryTotals.values.maxOrNull() ?: 1.0
+
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Spending by Category",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            categoryTotals.forEach { (category, amount) ->
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            Arrangement.SpaceBetween
+                    ) {
+                        Text(text = category)
+                        Text(text = "$" + "%.2f".format(amount))
+                    }
+
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(10.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = MaterialTheme.shapes.small
+                            )
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .fillMaxWidth(
+                                    (amount / maxAmount)
+                                        .toFloat()
+                                        .coerceIn(0f, 1f)
+                                )
+                                .height(10.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = MaterialTheme.shapes.small
+                                )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
