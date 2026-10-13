@@ -1,4 +1,4 @@
-package com.example.phoeurnsolytaexpenses.ui.theme
+package com.example.hooligan.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

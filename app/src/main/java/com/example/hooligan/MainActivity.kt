@@ -1,4 +1,4 @@
-package com.example.phoeurnsolytaexpenses
+package com.example.hooligan
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -19,20 +23,50 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.tooling.preview.Preview
+import android.util.Log
 import androidx.compose.ui.unit.dp
-import com.example.phoeurnsolytaexpenses.ui.theme.PhoeurnsolytaExpensesTheme
+import com.example.hooligan.ui.theme.HooliganTheme
 import java.time.LocalDate
 import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
+    private val logTag = "hooligan"
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d(logTag, "onCreate")
 
         setContent {
-            PhoeurnsolytaExpensesTheme() {
+            HooliganTheme() {
                 ExpenseDashboard()
             }
         }
+    }
+    override fun onStart() {
+        super.onStart()
+        Log.d(logTag, "onStart")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Log.d(logTag, "onResume")
+    }
+
+    override fun onPause() {
+        Log.d(logTag, "onPause")
+        super.onPause()
+    }
+
+    override fun onStop() {
+        Log.d(logTag, "onStop")
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        Log.d(logTag, "onDestroy")
+        super.onDestroy()
     }
 }
 
@@ -52,7 +86,7 @@ fun ExpenseDashboard() {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(text = "My Expenses")
+                    Text(text = "Hooligan")
                 }
             )
         }
@@ -61,11 +95,13 @@ fun ExpenseDashboard() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             MonthlyTotalCard(total = monthlyTotal)
             CategorySpending(expenses = sampleExpenses)
+            RecentExpenses(expenses = sampleExpenses)
         }
     }
 }
@@ -157,4 +193,95 @@ fun CategorySpending(expenses: List<Expense>) {
         }
     }
 }
+
+
+@Composable
+fun ExpenseRow(expense: Expense) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = expense.category,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = expense.date,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Text(
+                text = expense.currency + " " +
+                        "%.2f".format(expense.amount),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    }
+}
+
+
+@Composable
+fun RecentExpenses(expenses: List<Expense>) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Recent Expenses",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(
+                items = expenses.sortedByDescending { it.date },
+                key = { it.id }
+            ) { expense ->
+                ExpenseRow(expense = expense)
+            }
+        }
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+fun ExpenseRowPreview() {
+    ExpenseRow(
+        expense = Expense(
+            id = 1,
+            amount = 3.50,
+            currency = "USD",
+            category = "Food",
+            date = "2026-10-12",
+            remark = "Lunch"
+        )
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ExpenseDashboardPreview() {
+   HooliganTheme() {
+        ExpenseDashboard()
+    }
+}
+
+
+
 

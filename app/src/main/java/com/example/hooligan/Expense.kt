@@ -1,4 +1,4 @@
-package com.example.phoeurnsolytaexpenses
+package com.example.hooligan
 
 data class Expense(
     val id: Int,

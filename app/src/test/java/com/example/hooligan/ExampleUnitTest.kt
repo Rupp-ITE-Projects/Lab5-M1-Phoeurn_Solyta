@@ -1,4 +1,4 @@
-package com.example.phoeurnsolytaexpenses
+package com.example.hooligan
 
 import org.junit.Test
 

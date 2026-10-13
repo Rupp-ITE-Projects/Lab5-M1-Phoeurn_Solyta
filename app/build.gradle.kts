@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.phoeurnsolytaexpenses"
+    namespace = "com.example.hooligan"
     compileSdk {
         version = release(37)
     }
