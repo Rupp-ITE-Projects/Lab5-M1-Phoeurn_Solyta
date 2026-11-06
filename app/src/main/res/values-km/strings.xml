@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hooligan</string>
+    <string name="dashboard_title">ហ៊ូលីហ្គែន</string>
+    <string name="monthly_total_title">ការចំណាយសរុបខែនេះ</string>
+    <string name="category_spending_title">ការចំណាយតាមប្រភេទ</string>
+    <string name="recent_expenses_title">ការចំណាយថ្មីៗ</string>
+    <string name="empty_expenses_message">មិនទាន់មានការចំណាយនៅឡើយទេ</string>
+    <string name="action_add">បន្ថែមការចំណាយ</string>
+    <string name="action_delete">លុប</string>
+    <string name="action_undo">មិនធ្វើវិញ</string>
+    <string name="msg_expense_deleted">បានលុបការចំណាយ</string>
+
+    <!-- Categories -->
+    <string name="cat_food">ម្ហូបអាហារ</string>
+    <string name="cat_shopping">ការទិញទំនិញ</string>
+    <string name="cat_drinks">ភេសជ្ជៈ</string>
+    <string name="cat_transport">ការធ្វើដំណើរ</string>
+</resources>
