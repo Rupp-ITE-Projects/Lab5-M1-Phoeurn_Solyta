@@ -16,4 +16,32 @@
     <string name="cat_shopping">ការទិញទំនិញ</string>
     <string name="cat_drinks">ភេសជ្ជៈ</string>
     <string name="cat_transport">ការធ្វើដំណើរ</string>
+
+    <string name="filter_all">ទាំងអស់</string>
+    <string name="detail_title">ព័ត៌មានលម្អិត</string>
+    <string name="add_expense_title">បន្ថែមការចំណាយ</string>
+    <string name="edit_expense_title">កែសម្រួលការចំណាយ</string>
+    <string name="expense_not_found">រកមិនឃើញការចំណាយ</string>
+    <string name="action_edit">កែប្រែ</string>
+    <string name="action_save">រក្សាទុក</string>
+    <string name="action_back">ថយក្រោយ</string>
+    <string name="msg_expense_saved">បានរក្សាទុកការចំណាយ</string>
+    <!-- Form Fields & Errors -->
+    <string name="field_amount">ចំនួនទឹកប្រាក់</string>
+    <string name="field_currency">រូបិយប័ណ្ណ</string>
+    <string name="field_category">ប្រភេទ</string>
+    <string name="field_date">កាលបរិច្ឆេទ</string>
+    <string name="field_remark">ចំណាំ (ស្រេចចិត្ត)</string>
+    <string name="error_amount_more_than_zero">Enter an amount more than 0</string>
+    <string name="error_choose_category">Choose a category</string>
+    <string name="error_remark_max_chars">Use 60 characters or fewer</string>
+    <!-- Delete Confirmation Dialog -->
+    <string name="dialog_delete_title">លុបការចំណាយ</string>
+    <string name="dialog_delete_message">តើអ្នកពិតជាចង់លុបការចំណាយនេះមែនទេ?</string>
+    <string name="action_cancel">បោះបង់</string>
+    <!-- Discard Changes Dialog -->
+    <string name="dialog_discard_title">Discard changes?</string>
+    <string name="dialog_discard_message">អ្នកមានការផ្លាស់ប្តូរដែលមិនទាន់រក្សាទុក។ តើអ្នកចង់បោះបង់វាទេ?</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
 </resources>

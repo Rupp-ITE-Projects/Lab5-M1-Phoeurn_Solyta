@@ -12,9 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.hooligan.ui.theme.HooliganTheme
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.util.UUID
-import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
     private val logTag = "Hooligan"
@@ -41,42 +38,127 @@ class MainActivity : ComponentActivity() {
                     getString(R.string.cat_transport)
                 )
 
-                ExpenseDashboard(
-                    expenses = expenses,
-                    snackbarHostState = snackbarHostState,
-                    onAddExpense = {
-                        val newExpense = Expense(
-                            id = UUID.randomUUID().toString(),
-                            amount = ((Random.nextDouble(2.0, 25.0) * 100).toInt()) / 100.0,
-                            currency = "USD",
-                            category = availableCategories.random(),
-                            date = LocalDate.now(),
-                            remark = null
-                        )
-                        expenses.add(0, newExpense)
-                        Log.d(logTag, "Expense added: ID=${newExpense.id}, Amount=${newExpense.amount}, Category=${newExpense.category}")
-                    },
-                    onDeleteExpense = { expenseToDelete ->
-                        val index = expenses.indexOfFirst { it.id == expenseToDelete.id }
-                        if (index != -1) {
-                            expenses.removeAt(index)
-                            Log.d(logTag, "Expense deleted: ID=${expenseToDelete.id}, Category=${expenseToDelete.category}")
+                // Part 1: Navigation 3 BackStack
+                val backStack = rememberNavBackStack(NavKey.Dashboard)
 
-                            coroutineScope.launch {
-                                val result = snackbarHostState.showSnackbar(
-                                    message = getString(R.string.msg_expense_deleted),
-                                    actionLabel = getString(R.string.action_undo),
-                                    duration = SnackbarDuration.Short
-                                )
-                                if (result == SnackbarResult.ActionPerformed) {
-                                    val restoreIndex = index.coerceAtMost(expenses.size)
-                                    expenses.add(restoreIndex, expenseToDelete)
-                                    Log.d(logTag, "Expense restored (Undo): ID=${expenseToDelete.id}")
-                                }
-                            }
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = {
+                        if (backStack.size > 1) {
+                            backStack.removeLastOrNull()
                         }
                     }
-                )
+                ) { navKey ->
+                    when (navKey) {
+                        is NavKey.Dashboard -> {
+                            ExpenseDashboard(
+                                expenses = expenses,
+                                categories = availableCategories,
+                                onExpenseClick = { clickedExpense ->
+                                    backStack.add(NavKey.Detail(clickedExpense.id))
+                                },
+                                onAddExpense = {
+                                    // Tap add button: Form opens empty (no longer adds sample expense)
+                                    backStack.add(NavKey.Form(null))
+                                },
+                                onDeleteExpense = { expenseToDelete ->
+                                    val index =
+                                        expenses.indexOfFirst { it.id == expenseToDelete.id }
+                                    if (index != -1) {
+                                        expenses.removeAt(index)
+                                        Log.d(logTag, "Expense deleted: ID=${expenseToDelete.id}")
+
+                                        coroutineScope.launch {
+                                            val result = snackbarHostState.showSnackbar(
+                                                message = getString(R.string.msg_expense_deleted),
+                                                actionLabel = getString(R.string.action_undo),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                            if (result == SnackbarResult.ActionPerformed) {
+                                                val restoreIndex = index.coerceAtMost(expenses.size)
+                                                expenses.add(restoreIndex, expenseToDelete)
+                                                Log.d(
+                                                    logTag,
+                                                    "Expense restored (Undo): ID=${expenseToDelete.id}"
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                                snackbarHostState = snackbarHostState
+                            )
+                        }
+
+                        is NavKey.Detail -> {
+                            ExpenseDetailScreen(
+                                expenseId = navKey.expenseId,
+                                expenses = expenses,
+                                onBack = {
+                                    backStack.removeLastOrNull()
+                                },
+                                onEdit = { expenseToEdit ->
+                                    backStack.add(NavKey.Form(expenseToEdit.id))
+                                },
+                                onDelete = { expenseToDelete ->
+                                    val index =
+                                        expenses.indexOfFirst { it.id == expenseToDelete.id }
+                                    if (index != -1) {
+                                        expenses.removeAt(index)
+                                    }
+                                    // Pop detail screen back to Dashboard so back never shows this expense again
+                                    backStack.removeLastOrNull()
+
+                                    coroutineScope.launch {
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = getString(R.string.msg_expense_deleted),
+                                            actionLabel = getString(R.string.action_undo),
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            val restoreIndex = index.coerceAtMost(expenses.size)
+                                            expenses.add(restoreIndex, expenseToDelete)
+                                        }
+                                    }
+                                }
+                            )
+                        }
+
+                        is NavKey.Form -> {
+                            ExpenseFormScreen(
+                                expenseId = navKey.expenseId,
+                                expenses = expenses,
+                                categories = availableCategories,
+                                onBack = {
+                                    backStack.removeLastOrNull()
+                                },
+                                onSave = { savedExpense ->
+                                    val existingIndex =
+                                        expenses.indexOfFirst { it.id == savedExpense.id }
+                                    if (existingIndex != -1) {
+                                        // Edit: keeps its id and replaces old values
+                                        expenses[existingIndex] = savedExpense
+                                    } else {
+                                        // Add: new expense at top
+                                        expenses.add(0, savedExpense)
+                                    }
+
+                                    // After save: Form closes, return to Dashboard
+                                    // If came from Detail, pop both Form and Detail
+                                    while (backStack.size > 1 && (backStack.last() is NavKey.Form || backStack.last() is NavKey.Detail)) {
+                                        backStack.removeLastOrNull()
+                                    }
+
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = getString(R.string.msg_expense_saved),
+                                            duration = SnackbarDuration.Short
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     }

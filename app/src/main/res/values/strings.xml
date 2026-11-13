@@ -10,9 +10,36 @@
     <string name="action_undo">Undo</string>
     <string name="msg_expense_deleted">Expense deleted</string>
 
-    <!-- Categories -->
     <string name="cat_food">Food</string>
     <string name="cat_shopping">Shopping</string>
     <string name="cat_drinks">Drinks</string>
     <string name="cat_transport">Transport</string>
+
+    <string name="filter_all">All</string>
+    <string name="detail_title">Expense Detail</string>
+    <string name="add_expense_title">Add Expense</string>
+    <string name="edit_expense_title">Edit Expense</string>
+    <string name="expense_not_found">Expense not found</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_save">Save</string>
+    <string name="action_back">Back</string>
+    <string name="msg_expense_saved">Expense saved</string>
+
+    <string name="field_amount">Amount</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_category">Category</string>
+    <string name="field_date">Date</string>
+    <string name="field_remark">Remark (optional)</string>
+    <string name="error_amount_more_than_zero">Enter an amount more than 0</string>
+    <string name="error_choose_category">Choose a category</string>
+    <string name="error_remark_max_chars">Use 60 characters or fewer</string>
+
+    <string name="dialog_delete_title">Delete Expense</string>
+    <string name="dialog_delete_message">Are you sure you want to delete this expense?</string>
+    <string name="action_cancel">Cancel</string>
+
+    <string name="dialog_discard_title">Discard changes?</string>
+    <string name="dialog_discard_message">You have unsaved changes. Do you want to discard them?</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
 </resources>
