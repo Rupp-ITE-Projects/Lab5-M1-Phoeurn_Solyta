@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,9 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -72,7 +80,6 @@ class ExpenseFormState(
     var categoryTouched by mutableStateOf(false)
     var remarkTouched by mutableStateOf(false)
 
-    // Validation rules
     val parsedAmount: Double?
         get() = amount.toDoubleOrNull()
 
@@ -88,7 +95,6 @@ class ExpenseFormState(
     val isFormValid: Boolean
         get() = isAmountValid && isCategoryValid && isRemarkValid
 
-    // Error visibility
     val showAmountError: Boolean
         get() = amountTouched && !isAmountValid
 
@@ -126,6 +132,7 @@ fun ExpenseFormScreen(
     onSave: (Expense) -> Unit
 ) {
     val existingExpense = if (expenseId != null) expenses.find { it.id == expenseId } else null
+    val focusManager = LocalFocusManager.current
 
     if (expenseId != null && existingExpense == null) {
         Scaffold(
@@ -151,7 +158,7 @@ fun ExpenseFormScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_medium))
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(
                         text = stringResource(id = R.string.expense_not_found),
@@ -200,9 +207,10 @@ fun ExpenseFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(
+                        text = stringResource(
                             id = if (existingExpense != null) R.string.edit_expense_title else R.string.add_expense_title
-                        )
+                        ),
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 navigationIcon = {
@@ -214,8 +222,8 @@ fun ExpenseFormScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         }
@@ -224,17 +232,17 @@ fun ExpenseFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(dimensionResource(id = R.dimen.spacing_medium))
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .imePadding() // Automatically scrolls above keyboard
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_medium))
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Amount & Currency Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_small)),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                // Amount Field
                 OutlinedTextField(
                     value = formState.amount,
                     onValueChange = {
@@ -243,6 +251,7 @@ fun ExpenseFormScreen(
                     },
                     label = { Text(stringResource(id = R.string.field_amount)) },
                     isError = formState.showAmountError,
+                    shape = RoundedCornerShape(14.dp),
                     supportingText = {
                         AnimatedVisibility(
                             visible = formState.showAmountError,
@@ -255,14 +264,16 @@ fun ExpenseFormScreen(
                             )
                         }
                     },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Next
+                    ),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
 
-                // Currency Toggle (starts at KHR)
                 SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.padding(top = dimensionResource(id = R.dimen.spacing_extra_small))
+                    modifier = Modifier.padding(top = 8.dp)
                 ) {
                     val currencies = listOf("KHR", "USD")
                     currencies.forEachIndexed { index, curr ->
@@ -271,24 +282,26 @@ fun ExpenseFormScreen(
                             onClick = { formState.currency = curr },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = currencies.size)
                         ) {
-                            Text(curr)
+                            Text(curr, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
 
+            // D7 Category Picker: Chip Row
             Column {
                 Text(
                     text = stringResource(id = R.string.field_category),
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_extra_small)))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_small))
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     categories.forEach { cat ->
                         FilterChip(
@@ -297,7 +310,12 @@ fun ExpenseFormScreen(
                                 formState.category = cat
                                 formState.categoryTouched = true
                             },
-                            label = { Text(cat) }
+                            label = { Text(cat) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         )
                     }
                 }
@@ -311,11 +329,12 @@ fun ExpenseFormScreen(
                         text = stringResource(id = R.string.error_choose_category),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = dimensionResource(id = R.dimen.spacing_medium), top = dimensionResource(id = R.dimen.spacing_extra_small))
+                        modifier = Modifier.padding(start = 12.dp, top = 4.dp)
                     )
                 }
             }
 
+            // Date Picker Field
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -327,6 +346,7 @@ fun ExpenseFormScreen(
                     label = { Text(stringResource(id = R.string.field_date)) },
                     readOnly = true,
                     enabled = false,
+                    shape = RoundedCornerShape(14.dp),
                     trailingIcon = {
                         IconButton(onClick = { datePickerDialog.show() }) {
                             Icon(
@@ -340,6 +360,7 @@ fun ExpenseFormScreen(
                 )
             }
 
+            // Remark Field (Supports English & Khmer text cleanly)
             OutlinedTextField(
                 value = formState.remark,
                 onValueChange = {
@@ -348,6 +369,14 @@ fun ExpenseFormScreen(
                 },
                 label = { Text(stringResource(id = R.string.field_remark)) },
                 isError = formState.showRemarkError,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { focusManager.clearFocus() }
+                ),
                 supportingText = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -375,12 +404,12 @@ fun ExpenseFormScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(16.dp))
 
+            // D8 Save Action: Bottom Button
             Button(
                 onClick = {
                     val finalExpense = Expense(
-                        // Keep id on edit; assign UUID on new
                         id = existingExpense?.id ?: UUID.randomUUID().toString(),
                         amount = formState.parsedAmount ?: 0.0,
                         currency = formState.currency,
@@ -391,11 +420,15 @@ fun ExpenseFormScreen(
                     onSave(finalExpense)
                 },
                 enabled = formState.isFormValid,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = dimensionResource(id = R.dimen.spacing_small))
+                    .height(52.dp)
             ) {
-                Text(text = stringResource(id = R.string.action_save))
+                Text(
+                    text = stringResource(id = R.string.action_save),
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -403,18 +436,25 @@ fun ExpenseFormScreen(
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = { Text(text = stringResource(id = R.string.dialog_discard_title)) },
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    text = stringResource(id = R.string.dialog_discard_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = { Text(text = stringResource(id = R.string.dialog_discard_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showDiscardDialog = false
-                        onBack() // Closes form with nothing saved
+                        onBack()
                     }
                 ) {
                     Text(
                         text = stringResource(id = R.string.action_discard),
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             },

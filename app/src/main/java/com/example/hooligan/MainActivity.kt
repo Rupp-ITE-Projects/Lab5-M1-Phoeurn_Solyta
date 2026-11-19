@@ -10,8 +10,40 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import com.example.hooligan.ui.theme.HooliganTheme
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.UUID
+
+/**
+ * Custom Saver to keep expenses alive across screen rotations.
+ */
+private fun expenseToString(expense: Expense): String {
+    val remarkEncoded = expense.remark?.replace("|", "\\pipe") ?: ""
+    return "${expense.id}|${expense.amount}|${expense.currency}|${expense.category}|${expense.date}|$remarkEncoded"
+}
+
+private fun stringToExpense(str: String): Expense {
+    val parts = str.split("|")
+    val id = parts.getOrNull(0) ?: UUID.randomUUID().toString()
+    val amount = parts.getOrNull(1)?.toDoubleOrNull() ?: 0.0
+    val currency = parts.getOrNull(2) ?: "KHR"
+    val category = parts.getOrNull(3) ?: "Food"
+    val date = parts.getOrNull(4)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?: LocalDate.now()
+    val rawRemark = parts.getOrNull(5)
+    val remark = if (rawRemark.isNullOrEmpty()) null else rawRemark.replace("\\pipe", "|")
+    return Expense(id, amount, currency, category, date, remark)
+}
+
+val ExpenseListSaver = listSaver<SnapshotStateList<Expense>, String>(
+    save = { list -> list.map { expenseToString(it) } },
+    restore = { restoredList -> restoredList.map { stringToExpense(it) }.toMutableStateList() }
+)
 
 class MainActivity : ComponentActivity() {
     private val logTag = "Hooligan"
@@ -24,8 +56,8 @@ class MainActivity : ComponentActivity() {
                 val coroutineScope = rememberCoroutineScope()
                 val snackbarHostState = remember { SnackbarHostState() }
 
-                // State kept in the caller
-                val expenses = remember {
+                // State kept across rotation with rememberSaveable
+                val expenses = rememberSaveable(saver = ExpenseListSaver) {
                     mutableStateListOf<Expense>().apply {
                         addAll(createSampleExpenses())
                     }
@@ -58,7 +90,7 @@ class MainActivity : ComponentActivity() {
                                     backStack.add(NavKey.Detail(clickedExpense.id))
                                 },
                                 onAddExpense = {
-                                    // Tap add button: Form opens empty (no longer adds sample expense)
+                                    // Form opens empty
                                     backStack.add(NavKey.Form(null))
                                 },
                                 onDeleteExpense = { expenseToDelete ->
@@ -135,15 +167,12 @@ class MainActivity : ComponentActivity() {
                                     val existingIndex =
                                         expenses.indexOfFirst { it.id == savedExpense.id }
                                     if (existingIndex != -1) {
-                                        // Edit: keeps its id and replaces old values
                                         expenses[existingIndex] = savedExpense
                                     } else {
-                                        // Add: new expense at top
                                         expenses.add(0, savedExpense)
                                     }
 
                                     // After save: Form closes, return to Dashboard
-                                    // If came from Detail, pop both Form and Detail
                                     while (backStack.size > 1 && (backStack.last() is NavKey.Form || backStack.last() is NavKey.Detail)) {
                                         backStack.removeLastOrNull()
                                     }

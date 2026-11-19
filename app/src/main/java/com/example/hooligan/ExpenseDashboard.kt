@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -43,11 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Part 5: Fixed exchange rate constant written once
 const val USD_TO_KHR_RATE = 4000
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,17 +62,14 @@ fun ExpenseDashboard(
     onDeleteExpense: (Expense) -> Unit,
     snackbarHostState: SnackbarHostState
 ) {
-    // Part 4 (D9): rememberSaveable keeps chosen category on phone rotation
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
 
-    // Part 4: Plain val for filtered list
     val filteredExpenses = if (selectedCategory == "All") {
         expenses
     } else {
         expenses.filter { it.category == selectedCategory }
     }
 
-    // Part 5: Total in KHR (USD converts at 4,000 KHR per 1 USD)
     val totalKhr = filteredExpenses.sumOf { expense ->
         if (expense.currency == "USD") {
             expense.amount * USD_TO_KHR_RATE
@@ -79,7 +78,6 @@ fun ExpenseDashboard(
         }
     }
 
-    // Part 5: animateFloatAsState counts in ~half a second (500ms) and respects system accessibility
     val animatedTotalKhr by animateFloatAsState(
         targetValue = totalKhr.toFloat(),
         animationSpec = tween(durationMillis = 500),
@@ -110,69 +108,73 @@ fun ExpenseDashboard(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(dimensionResource(id = R.dimen.spacing_medium)),
+                .padding(horizontal = dimensionResource(id = R.dimen.spacing_medium)),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_medium))
         ) {
-            // Animated total in KHR
-            MonthlyTotalCard(totalKhr = animatedTotalKhr)
+            item {
+                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_extra_small)))
+                MonthlyTotalCard(totalKhr = animatedTotalKhr)
+            }
 
-            // D9 Dashboard Category Filter: Chip row
-            DashboardCategoryFilter(
-                categories = categories,
-                selectedCategory = selectedCategory,
-                onSelectCategory = { selectedCategory = it }
-            )
+            item {
+                DashboardCategoryFilter(
+                    categories = categories,
+                    selectedCategory = selectedCategory,
+                    onSelectCategory = { selectedCategory = it }
+                )
+            }
 
-            CategorySpending(expenses = filteredExpenses)
+            item {
+                CategorySpending(expenses = filteredExpenses)
+            }
 
-            Text(
-                text = stringResource(id = R.string.recent_expenses_title),
-                style = MaterialTheme.typography.titleLarge
-            )
+            item {
+                Text(
+                    text = stringResource(id = R.string.recent_expenses_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
             if (filteredExpenses.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(dimensionResource(id = R.dimen.spacing_extra_large)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.empty_expenses_message),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_small))
-                ) {
-                    items(
-                        items = filteredExpenses,
-                        key = { it.id }
-                    ) { expense ->
-                        ExpenseRow(
-                            expense = expense,
-                            onClick = { onExpenseClick(expense) },
-                            onDelete = { onDeleteExpense(expense) }
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(dimensionResource(id = R.dimen.spacing_extra_large)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.empty_expenses_message),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.outline
                         )
                     }
                 }
+            } else {
+                items(
+                    items = filteredExpenses,
+                    key = { it.id }
+                ) { expense ->
+                    ExpenseRow(
+                        expense = expense,
+                        onClick = { onExpenseClick(expense) },
+                        onDelete = { onDeleteExpense(expense) }
+                    )
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(80.dp))
             }
         }
     }
 }
 
-/**
- * D9 Dashboard Category Filter (Chip Row)
- */
 @Composable
 fun DashboardCategoryFilter(
     categories: List<String>,
@@ -201,12 +203,12 @@ fun DashboardCategoryFilter(
     }
 }
 
-/**
- * Monthly Total Card displaying animated KHR total
- */
 @Composable
 fun MonthlyTotalCard(totalKhr: Float) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
+    ) {
         Column(modifier = Modifier.padding(dimensionResource(id = R.dimen.spacing_large))) {
             Text(
                 text = stringResource(id = R.string.monthly_total_title),
@@ -215,7 +217,6 @@ fun MonthlyTotalCard(totalKhr: Float) {
 
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_small)))
 
-            // Format number cleanly with commas (e.g., 20,000 KHR)
             val formatted = NumberFormat.getNumberInstance(Locale.US).format(totalKhr.toLong())
             Text(
                 text = "$formatted KHR",
@@ -239,7 +240,10 @@ fun CategorySpending(expenses: List<Expense>) {
 
     val maxAmount = categoryTotals.values.maxOrNull() ?: 1.0
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
+    ) {
         Column(
             modifier = Modifier.padding(dimensionResource(id = R.dimen.spacing_medium)),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.spacing_small))
@@ -306,10 +310,16 @@ fun ExpenseRow(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val displayName = if (!expense.remark.isNullOrBlank()) expense.remark else expense.category
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
     ) {
         Row(
             modifier = Modifier
@@ -320,13 +330,20 @@ fun ExpenseRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = expense.category,
+                    text = displayName,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
+                Spacer(modifier = Modifier.height(2.dp))
+
                 Text(
-                    text = expense.date.format(DateTimeFormatter.ISO_LOCAL_DATE),
+                    text = if (!expense.remark.isNullOrBlank()) {
+                        "${expense.category} • ${expense.date.format(DateTimeFormatter.ISO_LOCAL_DATE)}"
+                    } else {
+                        expense.date.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
